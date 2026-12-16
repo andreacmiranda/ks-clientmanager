@@ -359,8 +359,9 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-primary" onclick="copyMessage()">&#128203; Copy text</button>
         <button class="btn btn-ghost" onclick="copyImage()" id="btn-copy-img" style="display:none">&#128247; Copy image</button>
-        <button class="btn btn-ghost" onclick="openTexts()">&#128172; Open Messages</button>
+        <button class="btn btn-ghost" onclick="startQueue()">&#128172; Text selected one by one</button>
       </div>
+      <div class="card" id="text-queue" style="display:none;margin-top:12px;scroll-margin:90px"></div>
       <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6">Tip: copy the image first &rarr; open Messages &rarr; paste image &rarr; paste text under it.</div>
       <div class="msg-success" id="copy-success">&#10003; Copied</div>
     </div>
@@ -935,7 +936,53 @@ function updatePreview(){
 function copyMessage(){ const msg=document.getElementById('msg-preview').textContent; if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(msg).then(()=>showSuccess('Text copied!')).catch(()=>fallbackCopy(msg)); } else fallbackCopy(msg); }
 function fallbackCopy(text){ const ta=document.createElement('textarea'); ta.value=text; ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); showSuccess('Text copied!'); }
 function showSuccess(msg){ const s=document.getElementById('copy-success'); s.textContent='\u2713 '+msg; s.style.display='block'; setTimeout(()=>s.style.display='none',4000); }
-function openTexts(){ const sel=clients.filter(c=>selectedRecipients.has(c.id)); if(!sel.length){ alert('Select at least one recipient first.'); return; } window.open('sms:'+sel[0].phone.replace(/\D/g,'')+'?body='+encodeURIComponent(buildMessage(sel[0].fname))); }
+// ---------- Text one by one ----------
+// Progress is saved, so closing the app mid-way never restarts the list.
+const QUEUE_STORE='ks_text_queue_v1';
+let queue=null;
+try{ queue=JSON.parse(localStorage.getItem(QUEUE_STORE)||'null'); }catch(e){}
+if(!queue||!Array.isArray(queue.items)||typeof queue.pos!=='number') queue=null;
+function saveQueue(){ try{ queue?localStorage.setItem(QUEUE_STORE,JSON.stringify(queue)):localStorage.removeItem(QUEUE_STORE); }catch(e){} }
+function startQueue(){
+  if(queue&&queue.pos<queue.items.length&&!confirm('You have a list in progress ('+queue.sent+' sent). Start a new one?')){ renderQueue(true); return; }
+  const sel=clients.filter(c=>selectedRecipients.has(c.id)).sort((a,b)=>(a.fname+a.lname).localeCompare(b.fname+b.lname));
+  if(!sel.length){ alert('Select at least one recipient first.'); return; }
+  const seen=new Set();
+  const items=sel.map(c=>({id:c.id, name:(c.fname+' '+c.lname).trim(), num:c.phone.replace(/\D/g,''), body:buildMessage(c.fname)}))
+    .filter(x=>x.num.length>=10&&!seen.has(x.num)&&seen.add(x.num));
+  if(!items.length){ alert('None of the selected clients have a full phone number.'); return; }
+  queue={items, pos:0, opened:false, sent:0, left:sel.length-items.length};
+  saveQueue(); renderQueue(true);
+}
+function openCurrentText(){
+  const x=queue.items[queue.pos]; queue.opened=true; saveQueue(); renderQueue();
+  window.location.href='sms:'+x.num+'?&body='+encodeURIComponent(x.body);
+}
+function advanceQueue(sent){
+  if(sent){
+    queue.sent++;
+    const c=clients.find(c=>c.id===queue.items[queue.pos].id);
+    if(c){ c.contactLog.push(Date.now()); save(); renderAll(); }
+  }
+  queue.pos++; queue.opened=false; saveQueue(); renderQueue();
+}
+function endQueue(){ queue=null; saveQueue(); renderQueue(); }
+function renderQueue(scroll){
+  const el=document.getElementById('text-queue');
+  if(!queue){ el.style.display='none'; el.innerHTML=''; return; }
+  const n=queue.items.length, x=queue.items[queue.pos], wide='width:100%;margin-top:10px';
+  const note=queue.left?`<div style="font-size:12px;color:var(--muted);margin-top:8px">${queue.left} left out: repeated or incomplete phone number.</div>`:'';
+  if(!x){
+    el.innerHTML=`<div class="section-title">All done</div><div style="font-size:14px">${queue.sent} marked sent, ${n-queue.sent} skipped.</div>${note}<button class="btn btn-primary" style="${wide}" onclick="endQueue()">Close</button>`;
+  }else{
+    el.innerHTML=`<div class="section-title">Client ${queue.pos+1} of ${n}</div><div style="font-size:18px;font-weight:700">${esc(x.name)}</div>`+
+    (queue.opened
+      ?`<div style="font-size:13px;color:var(--muted);margin-top:4px">Did you send it?</div><button class="btn btn-primary" style="${wide}" onclick="advanceQueue(true)">Sent, go to next</button><button class="btn btn-ghost" style="${wide}" onclick="openCurrentText()">Open it again</button>`
+      :`<button class="btn btn-primary" style="${wide}" onclick="openCurrentText()">Open text</button>`)+
+    `<div style="display:flex;gap:8px"><button class="btn btn-ghost" style="${wide};flex:1" onclick="advanceQueue(false)">Skip</button><button class="btn btn-ghost" style="${wide};flex:1" onclick="if(confirm('Stop texting this list?'))endQueue()">Stop</button></div>${note}`;
+  }
+  el.style.display='block'; if(scroll) el.scrollIntoView({behavior:'smooth',block:'center'});
+}
 
 // ---------- Product search ----------
 function searchProduct(){
@@ -1000,6 +1047,7 @@ function sendNewItems(){ switchTab('message'); setTimeout(()=>{ selectAll(); sel
 renderTemplateList();
 renderAll();
 updatePreview();
+renderQueue();
 (function welcome(){
   const h=new Date().getHours();
   const g=h<12?'Good morning':(h<18?'Good afternoon':'Good evening');
