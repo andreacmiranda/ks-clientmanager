@@ -475,41 +475,8 @@ const MONTHS=['January','February','March','April','May','June','July','August',
 const NOW_MONTH=MONTHS[new Date().getMonth()];
 const STORE_KEY='ks_clients_v9';
 
-// ============================================================
-// SEED DATA — all 30 clients (17 from old database + 13 new)
-// ============================================================
-const SEED_CLIENTS=[
-  {fname:'Victoria', lname:'Heuler', phone:'850-212-5549', bday:'', segment:'', notes:'', wishlist:'Classic bling'},
-  {fname:'Sarah', lname:'Stevens', phone:'850-519-2218', bday:'', segment:'', notes:'', wishlist:'Silver pendant necklace'},
-  {fname:'Margaret', lname:'Willis', phone:'850-459-6946', bday:'March', segment:'', notes:'', wishlist:''},
-  {fname:'Cathy', lname:'Williams', phone:'850-545-4078', bday:'March', segment:'', notes:'', wishlist:''},
-  {fname:'Laura', lname:'Mills', phone:'856-591-1614', bday:'August', segment:'', notes:'', wishlist:''},
-  {fname:'Cynthia', lname:'Haber', phone:'850-567-7547', bday:'August', segment:'', notes:'', wishlist:''},
-  {fname:'Madalynn', lname:'Edenfield', phone:'850-844-1326', bday:'June', segment:'Teen', notes:'', wishlist:''},
-  {fname:'Margaret', lname:'Ross', phone:'850-584-3600', bday:'June', segment:'Adult', notes:'Born 1953', wishlist:''},
-  {fname:'Hannah', lname:'Sareini', phone:'850-212-6091', bday:'April', segment:'Teen', notes:'', wishlist:''},
-  {fname:'Amber', lname:'Klappas', phone:'850-545-8436', bday:'January', segment:'Adult', notes:'', wishlist:''},
-  {fname:'Helene', lname:'', phone:'850-528-3942', bday:'', segment:'', notes:'', wishlist:''},
-  {fname:'Beth', lname:'Gross', phone:'812-658-3944', bday:'August', segment:'', notes:'', wishlist:''},
-  {fname:'Heather', lname:'Clearly', phone:'850-313-2436', bday:'May', segment:'Adult', notes:'', wishlist:''},
-  {fname:'Tatiana', lname:'Thompson', phone:'850-900-7430', bday:'June', segment:'College', notes:'', wishlist:''},
-  {fname:'Niveah', lname:'Thompson', phone:'850-459-1844', bday:'June', segment:'College', notes:'', wishlist:''},
-  {fname:'Lesley', lname:'Danford Thompson', phone:'334-790-6854', bday:'July', segment:'Adult', notes:'', wishlist:''},
-  {fname:'Madelynn', lname:'Coatney', phone:'850-819-2433', bday:'June', segment:'Middle School', notes:'', wishlist:''},
-  {fname:'Maya', lname:'Richardson', phone:'850-447-0896', bday:'August', segment:'', notes:'', wishlist:''},
-  {fname:'Amber', lname:'Burns', phone:'850-766-1092', bday:'August', segment:'', notes:'', wishlist:''},
-  {fname:'Leighton', lname:'Maphis', phone:'850-508-4841', bday:'August', segment:'', notes:'', wishlist:''},
-  {fname:'Marsha', lname:'Walker', phone:'850-524-8777', bday:'June', segment:'', notes:'', wishlist:''},
-  {fname:'Danielle', lname:'', phone:'407-766-1992', bday:'', segment:'', notes:'', wishlist:''},
-  {fname:'Natalie', lname:'Willis', phone:'863-254-0810', bday:'June', segment:'', notes:'', wishlist:''},
-  {fname:'Grace', lname:'Stalter', phone:'714-833-4989', bday:'June', segment:'', notes:'', wishlist:''},
-  {fname:'Mildred', lname:'Borden', phone:'850-566-5185', bday:'July', segment:'', notes:'', wishlist:''},
-  {fname:'Joyce', lname:'Daidone', phone:'478-278-0270', bday:'July', segment:'', notes:'', wishlist:''},
-  {fname:'Molly', lname:'Whelan', phone:'229-579-1929', bday:'June', segment:'', notes:'', wishlist:''},
-  {fname:'Samreen', lname:'Rana', phone:'347-506-8933', bday:'July', segment:'', notes:'', wishlist:''},
-  {fname:'Tracy', lname:'Davis-Martinez', phone:'850-322-9714', bday:'August', segment:'', notes:'', wishlist:''},
-  {fname:'Tamara', lname:'Carracno', phone:'253-326-7219', bday:'August', segment:'', notes:'', wishlist:''}
-];
+// No client data in this file: the code is public.
+// Clients live only on the device. Move them with Export / Import.
 
 // Normalize any client record to the V9 shape
 function normalize(c,i){
@@ -528,12 +495,7 @@ let clients=[];
 (function loadClients(){
   let raw=null;
   try{ raw=JSON.parse(localStorage.getItem(STORE_KEY)||'null'); }catch(e){ raw=null; }
-  if(!raw || !Array.isArray(raw) || raw.length===0){
-    clients=SEED_CLIENTS.map((c,i)=>normalize({...c,id:i+1},i));
-    save();
-  }else{
-    clients=raw.map((c,i)=>normalize(c,i));
-  }
+  clients=Array.isArray(raw)?raw.map((c,i)=>normalize(c,i)):[];
 })();
 
 let selectedRecipients=new Set();
@@ -558,7 +520,8 @@ const DEFAULT_TEMPLATES=[
   {id:'dolly', icon:'🦋', title:'Dolly Parton x Kendra Scott', preview:'Show off the Dolly collab pieces.',
    body:'Hi {{name}}! 🦋 The Dolly Parton x Kendra Scott pieces are here at Dillard\'s Tallahassee — butterflies, hearts, and all the sparkle you\'d expect from Dolly! ✨{{product:\n\nThe __PRODUCT__ is my favorite — I think it would look amazing on you.}}\n\nCome by and try them on before they\'re gone!{{extra}}\n\n{{signature}}'},
   {id:'raffle', icon:'🎁', title:'Inheritance of Hope raffle', preview:'Last call to enter the basket raffle.',
-   body:'Hi {{name}}! 🎁 Today is the LAST day to enter our Kendra Scott basket raffle benefiting Inheritance of Hope! 💛{{product:\n\nThe basket includes the __PRODUCT__ and more.}}\n\nStop by the Kendra Scott counter at Dillard\'s Tallahassee before we close today to get your entry in.{{extra}}\n\n{{signature}}'}
+   body:'Hi {{name}}! 🎁 Today is the LAST day to enter our Kendra Scott basket raffle benefiting Inheritance of Hope! 💛{{product:\n\nThe basket includes the __PRODUCT__ and more.}}\n\nStop by the Kendra Scott counter at Dillard\'s Tallahassee before we close today to get your entry in.{{extra}}\n\n{{signature}}'},
+  {"id": "kendra-scott-party", "icon": "🎉", "title": "Kendra Scott party", "preview": "Party this Friday, 12 to 6, with a prize wheel and raffle.", "body": "Hi {{name}}! We're having a Kendra Scott party this Friday, Dec 18, from 12 to 6 at Dillard's Governor's Square, and I'd love to see you there!\n\nWe'll have cupcakes, a prize wheel, and a raffle for a free piece of Kendra. It's a great time to finish your holiday gifts, and if your birthday is in December, you can get 50% off one piece.\n\n Want me to set anything aside for you?\nJust text me what you're looking for and what time works!{{extra}}\n\n{{signature}}"}
 ];
 const TPL_STORE='ks_templates_v1';
 function loadTemplates(){
@@ -573,7 +536,10 @@ function saveTemplates(){ try{ localStorage.setItem(TPL_STORE,JSON.stringify(TEM
 let selectedTemplate=TEMPLATES[0].id;
 
 // ---------- utilities ----------
-function save(){ try{ localStorage.setItem(STORE_KEY,JSON.stringify(clients)); }catch(e){} }
+function save(){
+  try{ localStorage.setItem(STORE_KEY,JSON.stringify(clients)); return true; }
+  catch(e){ alert('Your changes could NOT be saved on this device. Export a backup now, before you close the app.'); return false; }
+}
 function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function initials(f,l){ return (((f||'')[0]||'')+((l||'')[0]||'')).toUpperCase() || '?'; }
 function lastContact(c){ return (c.contactLog&&c.contactLog.length)?Math.max.apply(null,c.contactLog):null; }
@@ -614,7 +580,7 @@ function addClient(){
     notes:g('new-notes').value.trim(), wishlist:g('new-wishlist').value.trim(),
     vip:g('new-vip').checked, contactLog:[]
   }, clients.length));
-  save();
+  if(!save()){ renderAll(); return; }
   ['new-fname','new-lname','new-phone','new-notes','new-wishlist'].forEach(id=>g(id).value='');
   g('new-bday').value=''; g('new-segment').value=''; g('new-vip').checked=false;
   const s=g('add-success'); s.style.display='block'; setTimeout(()=>s.style.display='none',2500);
@@ -795,6 +761,25 @@ function exportClients(){
   document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
   const s=document.getElementById('backup-success'); s.textContent='\u2713 Backup downloaded ('+clients.length+' clients)'; s.style.display='block'; setTimeout(()=>s.style.display='none',4000);
 }
+// Adds clients from a backup without removing anyone. Same name + phone = same client.
+function mergeClients(list){
+  const key=c=>(c.fname+'|'+c.lname).toLowerCase().trim()+'|'+c.phone.replace(/\D/g,'');
+  const byKey=new Map(clients.map(c=>[key(c),c])), ids=new Set(clients.map(c=>c.id));
+  let added=0, updated=0, nextId=Date.now();
+  list.forEach((raw,i)=>{
+    const c=normalize(raw,i), old=byKey.get(key(c));
+    if(old){
+      ['bday','segment','notes','wishlist'].forEach(k=>{ if(!old[k]) old[k]=c[k]; });
+      old.vip=old.vip||c.vip;
+      old.contactLog=[...new Set(old.contactLog.concat(c.contactLog))].sort((a,b)=>a-b);
+      updated++;
+    }else{
+      while(ids.has(c.id)) c.id=nextId++;
+      ids.add(c.id); clients.push(c); byKey.set(key(c),c); added++;
+    }
+  });
+  return {added,updated};
+}
 function importClientsFile(file){
   const okEl=document.getElementById('backup-success'), errEl=document.getElementById('backup-error');
   okEl.style.display='none'; errEl.style.display='none';
@@ -805,10 +790,10 @@ function importClientsFile(file){
       const data=JSON.parse(e.target.result);
       const list=Array.isArray(data)?data:(data&&data.clients);
       if(!Array.isArray(list)) throw new Error('File is not a client list.');
-      clients=list.map((c,i)=>normalize(c,i));
-      if(data&&Array.isArray(data.templates)&&data.templates.length){ TEMPLATES=data.templates; saveTemplates(); selectedTemplate=TEMPLATES[0].id; renderTemplateList(); updatePreview(); }
-      save(); renderAll();
-      okEl.textContent='\u2713 Imported '+clients.length+' clients.'; okEl.style.display='block'; setTimeout(()=>okEl.style.display='none',4000);
+      const r=mergeClients(list);
+      if(data&&Array.isArray(data.templates)&&data.templates.length){ const inFile=new Set(data.templates.map(t=>t.id)); TEMPLATES=data.templates.concat(TEMPLATES.filter(t=>!inFile.has(t.id))); saveTemplates(); selectedTemplate=TEMPLATES[0].id; renderTemplateList(); updatePreview(); }
+      const saved=save(); renderAll(); if(!saved) return;
+      okEl.textContent='\u2713 '+r.added+' added, '+r.updated+' matched. You now have '+clients.length+' clients.'; okEl.style.display='block'; setTimeout(()=>okEl.style.display='none',4000);
     }catch(err){ errEl.textContent='Could not import: '+err.message; errEl.style.display='block'; }
   };
   reader.readAsText(file);
